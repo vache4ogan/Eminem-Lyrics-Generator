@@ -1,21 +1,59 @@
 # 🎤 Slim Shady AI: Lyrics Generator
 
-This is a deep learning project that uses a **Recurrent Neural Network (LSTM)** to generate lyrics in the style of Eminem. 
+Проект по созданию нейросети, способной генерировать оригинальные тексты в стиле **Эминема**. Прошел путь от «грязного» парсинга до настройки глубокого обучения с защитой от переобучения.
 
-## 🚀 Features
-- **Architecture**: 2-layer LSTM with 512 hidden units.
-- **Regularization**: Dropout (0.5) to prevent overfitting.
-- **Sampling**: Temperature-based generation for creative variety.
-- **Dataset**: Trained on ~90,000 words from 455 Eminem tracks.
+## 🚀 Как это работает (Pipeline)
 
-## 📊 Training Progress
-The model was trained for 20+ epochs. I discovered that a Loss of ~1.5-1.7 provides the best balance between grammatical correctness and creative "freestyle" ability.
+### 1. Сбор данных (Web Scraping)
+Был написан кастомный парсер на `cloudscraper` и `BeautifulSoup` для обхода защиты сайта **AZLyrics**. 
+- Собраны тексты **455 песен** Маршалла Мэтерса.
+- База данных составила порядка **90,000 слов**.
+
+### 2. Препроцессинг
+Данные прошли жесткую очистку:
+- Удаление служебных тегов типа `[Chorus]`, `[Verse]`.
+- Токенизация: текст разбит на слова, редкие слова заменены токеном `<UNK>`.
+- Использован метод **Sliding Window** (скользящее окно) длиной в 10 слов для формирования обучающих примеров.
+
+### 3. Архитектура модели (LSTM)
+Я использовал рекуррентную архитектуру, так как она лучше всего подходит для понимания контекста в текстах:
+- **Embedding Layer (256):** Перевод индексов слов в векторы смыслов.
+- **2-Layer LSTM (512):** Глубокие слои для запоминания ритма и рифм.
+- **Dropout (0.5):** Критически важный слой, который помог модели не «зубрить», а импровизировать.
+- **Оптимизатор:** Adam с добавлением Weight Decay (`1e-5`).
+
+## 🧠 Работа над ошибками: Борьба с Overfitting
+Это был самый важный этап обучения. 
+- **Проблема:** В первой итерации (без Dropout) модель быстро достигла **Loss 0.3**. Она стала «попугаем» — выдавала тексты песен слово в слово, а на новых фразах зацикливалась.
+- **Решение:** Я повысил **Dropout до 0.5** и добавил регуляризацию весов. 
+- **Результат:** Обучение было остановлено на **Loss ~1.6**. На этом уровне модель сохраняет грамматику, но начинает генерировать **уникальные** фразы, которых нет в оригиналах.
+
+## 🎨 Примеры генерации (Creative Mode)
+Используя **Temperature Sampling (1.2 - 1.3)**, я получил такие результаты:
+
+> **Входная фраза:** "the world is turning and i feel like"
+> **Выход нейросети:** "it's killed this shit nose to a regular no he grade thug over the face... i'm walkin' mathers 'cause i am whatever you say i am..." 
+> *(Здесь модель сама придумала уникальное сочетание "walkin' mathers")*
+
+## 📊 Визуализация обучения
+График показывает плавное падение ошибки. Точка остановки выбрана для достижения наилучшего баланса между точностью и креативностью.
 
 ![Loss Graph](loss_graph.png)
 
-## 📝 Example Output
-> "the world is turning and i feel like i'm walkin' mathers 'cause i am whatever you say i am..."
+## 📁 Структура проекта
+- `data_loader.py` — Скрапер и подготовка данных (Dataset/DataLoader).
+- `model.py` — Архитектура нейросети.
+- `train.py` — Цикл обучения и сохранение весов.
+- `generate.py` — Скрипт для создания новых текстов с настройкой температуры.
+- `visualize.py` — Код для построения графика из сохраненной истории лоссов.
 
-## 🛠 How to use
-1. Install dependencies: `pip install torch matplotlib`
-2. Run generation: `python generate.py`
+## 🛠 Установка и запуск
+1. Клонируйте репозиторий:
+   ```bash
+   git clone [https://github.com/твой-ник/SlimShady-AI.git](https://github.com/твой-ник/SlimShady-AI.git)
+2. Установите зависимости:
+    ```bash
+    pip install -r requirements.txt
+3. Запустите генерацию:
+    ```bash
+    python generate.py
